@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Demo — Pipeline Import IFRS</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.5.0/dist/tabler-icons.min.css">
+<style>
+  :root {
+    --c-bg: #f8f7f4;
+    --c-surface: #ffffff;
+    --c-border: rgba(0,0,0,0.1);
+    --c-text: #1a1917;
+    --c-muted: #6b6a66;
+    --c-purple-bg: #EEEDFE;
+    --c-purple: #534AB7;
+    --c-purple-dark: #3C3489;
+    --c-teal-bg: #E1F5EE;
+    --c-teal: #0F6E56;
+    --c-teal-dark: #085041;
+    --c-amber-bg: #FAEEDA;
+    --c-amber: #854F0B;
+    --c-coral-bg: #FAECE7;
+    --c-coral: #993C1D;
+    --c-blue-bg: #E6F1FB;
+    --c-blue: #185FA5;
+    --c-gray-bg: #F1EFE8;
+    --c-gray: #5F5E5A;
+    --c-green-bg: #EAF3DE;
+    --c-green: #3B6D11;
+    --radius: 10px;
+    --radius-sm: 6px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, -apple-system, sans-serif; background: var(--c-bg); color: var(--c-text); font-size: 15px; line-height: 1.6; }
+
+  /* ── HEADER ── */
+  .app-header { background: var(--c-surface); border-bottom: 0.5px solid var(--c-border); padding: 0 2rem; display: flex; align-items: center; gap: 1rem; height: 56px; position: sticky; top: 0; z-index: 100; }
+  .app-header h1 { font-size: 16px; font-weight: 500; }
+  .badge { font-size: 11px; padding: 2px 8px; border-radius: 99px; font-weight: 500; }
+  .badge-demo { background: var(--c-amber-bg); color: var(--c-amber); }
+
+  /* ── NAV TABS ── */
+  .nav { display: flex; gap: 2px; padding: 0 2rem; background: var(--c-surface); border-bottom: 0.5px solid var(--c-border); overflow-x: auto; }
+  .nav-tab { padding: 12px 16px; font-size: 13px; color: var(--c-muted); cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; transition: all 0.15s; user-select: none; }
+  .nav-tab:hover { color: var(--c-text); }
+  .nav-tab.active { color: var(--c-purple); border-bottom-color: var(--c-purple); font-weight: 500; }
+
+  /* ── MAIN ── */
+  .main { max-width: 1100px; margin: 0 auto; padding: 2rem; }
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* ── CARDS ── */
+  .card { background: var(--c-surface); border: 0.5px solid var(--c-border); border-radius: var(--radius); padding: 1.25rem; margin-bottom: 1rem; }
+  .card-title { font-size: 14px; font-weight: 500; margin-bottom: 0.75rem; display: flex; align-items: center; gap: 8px; }
+
+  /* ── PIPELINE OVERVIEW ── */
+  .pipeline { display: flex; flex-direction: column; gap: 1rem; }
+  .step-row { display: grid; grid-template-columns: 36px 1fr auto; gap: 1rem; align-items: start; }
+  .step-num { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 500; flex-shrink: 0; margin-top: 4px; }
+  .step-body { flex: 1; }
+  .step-title { font-weight: 500; font-size: 15px; margin-bottom: 4px; }
+  .step-desc { font-size: 13px; color: var(--c-muted); margin-bottom: 8px; line-height: 1.5; }
+  .step-produces { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .file-chip { display: flex; align-items: center; gap: 5px; font-size: 12px; padding: 3px 10px; border-radius: var(--radius-sm); border: 0.5px solid; cursor: pointer; transition: opacity 0.15s; }
+  .file-chip:hover { opacity: 0.75; }
+  .chip-green { background: var(--c-green-bg); color: var(--c-green); border-color: rgba(63,109,17,0.25); }
+  .chip-blue { background: var(--c-blue-bg); color: var(--c-blue); border-color: rgba(24,95,165,0.25); }
+  .chip-purple { background: var(--c-purple-bg); color: var(--c-purple); border-color: rgba(83,74,183,0.25); }
+  .chip-teal { background: var(--c-teal-bg); color: var(--c-teal); border-color: rgba(15,110,86,0.25); }
+  .chip-amber { background: var(--c-amber-bg); color: var(--c-amber); border-color: rgba(133,79,11,0.25); }
+  .chip-coral { background: var(--c-coral-bg); color: var(--c-coral); border-color: rgba(153,60,29,0.25); }
+  .arrow-down { text-align: center; color: var(--c-border); font-size: 20px; padding: 2px 0; }
+  .requires-tag { font-size: 11px; color: var(--c-coral); background: var(--c-coral-bg); border: 0.5px solid rgba(153,60,29,0.2); border-radius: var(--radius-sm); padding: 2px 8px; align-self: start; margin-top: 8px; white-space: nowrap; }
+
+  /* ── FILE CARDS ── */
+  .file-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; }
+  .file-card { background: var(--c-surface); border: 0.5px solid var(--c-border); border-radius: var(--radius); padding: 1rem 1.25rem; }
+  .file-header { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+  .file-icon { width: 36px; height: 36px; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+  .file-name { font-size: 13px; font-weight: 500; word-break: break-all; }
+  .file-meta { font-size: 12px; color: var(--c-muted); margin-top: 2px; }
+  .sheet-list { margin-top: 10px; border-top: 0.5px solid var(--c-border); padding-top: 10px; }
+  .sheet-item { display: flex; align-items: center; gap: 8px; padding: 4px 0; font-size: 12px; color: var(--c-muted); }
+  .sheet-item i { font-size: 14px; }
+  .sheet-name { color: var(--c-text); font-weight: 500; font-size: 12px; }
+  .sheet-desc { color: var(--c-muted); font-size: 11px; margin-left: auto; }
+
+  /* ── TABLE DEMO ── */
+  .table-section-title { font-size: 13px; font-weight: 500; color: var(--c-muted); text-transform: uppercase; letter-spacing: 0.04em; margin: 1.5rem 0 0.75rem; }
+  .data-table-wrap { overflow-x: auto; border-radius: var(--radius); border: 0.5px solid var(--c-border); }
+  .data-table { width: 100%; border-collapse: collapse; font-size: 13px; background: var(--c-surface); }
+  .data-table th { background: var(--c-gray-bg); color: var(--c-gray); font-weight: 500; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; padding: 10px 14px; text-align: left; border-bottom: 0.5px solid var(--c-border); white-space: nowrap; }
+  .data-table td { padding: 9px 14px; border-bottom: 0.5px solid var(--c-border); color: var(--c-text); vertical-align: middle; }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tr:hover td { background: var(--c-bg); }
+  .num-cell { text-align: right; font-variant-numeric: tabular-nums; font-family: ui-monospace, monospace; font-size: 12px; }
+  .tag { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; padding: 2px 7px; border-radius: 99px; font-weight: 500; }
+  .tag-green { background: var(--c-green-bg); color: var(--c-green); }
+  .tag-blue { background: var(--c-blue-bg); color: var(--c-blue); }
+  .tag-amber { background: var(--c-amber-bg); color: var(--c-amber); }
+  .tag-coral { background: var(--c-coral-bg); color: var(--c-coral); }
+  .tag-purple { background: var(--c-purple-bg); color: var(--c-purple); }
+
+  /* ── IMPORT DEMO ── */
+  .import-box { border: 2px dashed var(--c-border); border-radius: var(--radius); padding: 2rem; text-align: center; cursor: pointer; transition: all 0.2s; }
+  .import-box:hover { border-color: var(--c-purple); background: var(--c-purple-bg); }
+  .import-box.has-file { border-color: var(--c-teal); background: var(--c-teal-bg); border-style: solid; }
+  .import-icon { font-size: 36px; color: var(--c-purple); margin-bottom: 0.5rem; }
+  .import-text { font-size: 14px; font-weight: 500; }
+  .import-sub { font-size: 12px; color: var(--c-muted); margin-top: 4px; }
+  .select-wrap { margin-top: 1rem; }
+  .select-wrap select { padding: 8px 12px; border: 0.5px solid var(--c-border); border-radius: var(--radius-sm); background: var(--c-surface); font-size: 14px; color: var(--c-text); cursor: pointer; width: 100%; max-width: 320px; }
+  .progress-steps { display: flex; flex-direction: column; gap: 8px; margin-top: 1.5rem; }
+  .prog-step { display: flex; align-items: center; gap: 10px; font-size: 13px; padding: 8px 12px; border-radius: var(--radius-sm); }
+  .prog-step.done { background: var(--c-teal-bg); color: var(--c-teal); }
+  .prog-step.active { background: var(--c-blue-bg); color: var(--c-blue); }
+  .prog-step.pending { color: var(--c-muted); }
+  .prog-step i { font-size: 16px; }
+  .result-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-top: 1.5rem; }
+  .stat-card { background: var(--c-bg); border-radius: var(--radius-sm); padding: 1rem; }
+  .stat-label { font-size: 12px; color: var(--c-muted); margin-bottom: 4px; }
+  .stat-value { font-size: 22px; font-weight: 500; }
+
+  /* ── DB SCHEMA ── */
+  .schema-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; }
+  .table-box { background: var(--c-surface); border: 0.5px solid var(--c-border); border-radius: var(--radius); overflow: hidden; }
+  .table-box-header { padding: 10px 14px; font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 8px; }
+  .table-box-col { padding: 6px 14px; font-size: 12px; display: flex; justify-content: space-between; border-top: 0.5px solid var(--c-border); color: var(--c-muted); }
+  .table-box-col .col-name { color: var(--c-text); font-family: ui-monospace, monospace; font-size: 11px; }
+  .table-box-col .col-type { font-size: 11px; font-style: italic; }
+  .pk { color: var(--c-amber); font-size: 10px; font-weight: 500; }
+  .fk { color: var(--c-purple); font-size: 10px; font-weight: 500; }
+  .info-box { background: var(--c-blue-bg); border: 0.5px solid rgba(24,95,165,0.2); border-radius: var(--radius-sm); padding: 12px 16px; font-size: 13px; color: var(--c-blue); margin-bottom: 1rem; display: flex; gap: 10px; align-items: flex-start; }
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <i class="ti ti-chart-bar" style="font-size:20px; color: var(--c-purple)" aria-hidden="true"></i>
+  <h1>Plateforme IFRS — Pipeline d'import</h1>
+  <span class="badge badge-demo">Demo</span>
+</header>
+
+<nav class="nav">
+  <div class="nav-tab active" onclick="showTab('overview')"><i class="ti ti-git-branch" aria-hidden="true"></i> Vue d'ensemble</div>
+  <div class="nav-tab" onclick="showTab('files')"><i class="ti ti-files" aria-hidden="true"></i> Fichiers sources</div>
+  <div class="nav-tab" onclick="showTab('import')"><i class="ti ti-upload" aria-hidden="true"></i> Import interactif</div>
+  <div class="nav-tab" onclick="showTab('tables')"><i class="ti ti-table" aria-hidden="true"></i> Tables générées</div>
+  <div class="nav-tab" onclick="showTab('schema')"><i class="ti ti-database" aria-hidden="true"></i> Schéma BDD</div>
+</nav>
+
+<main class="main">
+
+  <!-- ═══════════════════════════ VUE D'ENSEMBLE ═══════════════════════════ -->
+  <section id="overview" class="section active">
+    <div class="info-box">
+      <i class="ti ti-info-circle" style="font-size:18px; flex-shrink:0; margin-top:1px" aria-hidden="true"></i>
+      <div>Vous importez <strong>un seul fichier</strong> selon votre étape de travail, et l'application génère automatiquement toutes les tables dérivées. Suivez l'ordre ci-dessous pour une cohérence maximale des données.</div>
+    </div>
+
+    <div class="pipeline">
+
+      <!-- ÉTAPE 1 -->
+      <div class="step-row">
+        <div class="step-num" style="background:var(--c-coral-bg); color:var(--c-coral);">1</div>
+        <div class="step-body">
+          <div class="step-title">Importer l'Auxiliaire Immobilier IFRS 2023</div>
+          <div class="step-desc">
+            Fichier de base contenant le détail actif par actif de tous les immobilisations. Il contient les dates de mise en service, les taux d'amortissement, les valeurs brutes IFRS, les ajustements NPC et les VNC finales. C'est la source primaire — aucun autre fichier ne peut être traité avant celui-ci.
+          </div>
+          <div class="step-produces">
+            <span class="file-chip chip-green"><i class="ti ti-file-spreadsheet" aria-hidden="true"></i> Auxiliaire_immo_IFRS_2023.xlsx</span>
+            <span style="font-size:12px; color:var(--c-muted); align-self:center;">→ Feuilles :</span>
+            <span class="file-chip chip-blue"><i class="ti ti-table" aria-hidden="true"></i> IFRS 2023 Auxi départ</span>
+            <span class="file-chip chip-blue"><i class="ti ti-table" aria-hidden="true"></i> Base finale</span>
+          </div>
+        </div>
+        <div class="requires-tag"><i class="ti ti-alert-triangle" aria-hidden="true"></i> Prérequis : aucun</div>
+      </div>
+
+      <div class="arrow-down"><i class="ti ti-arrow-down" aria-hidden="true"></i></div>
+
+      <!-- ÉTAPE 2 -->
+      <div class="step-row">
+        <div class="step-num" style="background:var(--c-purple-bg); color:var(--c-purple);">2</div>
+        <div class="step-body">
+          <div class="step-title">Importer le Tableau Immobilier IFRS 2023</div>
+          <div class="step-desc">
+            Ce fichier agrège par catégorie (Bâtiments, Mobilier, Matériels roulants, Équipements informatiques, Droit d'usage) les totaux calculés à partir de l'auxiliaire. Il sert à alimenter la Note 7 "PPE and Intangibles" des états financiers. Nécessite l'étape 1 pour que les totaux soient cohérents.
+          </div>
+          <div class="step-produces">
+            <span class="file-chip chip-green"><i class="ti ti-file-spreadsheet" aria-hidden="true"></i> Tableau_immo_IFRS_2023.xlsx</span>
+            <span style="font-size:12px; color:var(--c-muted); align-self:center;">→ Feuilles :</span>
+            <span class="file-chip chip-purple"><i class="ti ti-table" aria-hidden="true"></i> Version Gouv</span>
+            <span class="file-chip chip-purple"><i class="ti ti-table" aria-hidden="true"></i> Version initiale</span>
+          </div>
+        </div>
+        <div class="requires-tag"><i class="ti ti-alert-triangle" aria-hidden="true"></i> Prérequis : Étape 1</div>
+      </div>
+
+      <div class="arrow-down"><i class="ti ti-arrow-down" aria-hidden="true"></i></div>
+
+      <!-- ÉTAPE 3 -->
+      <div class="step-row">
+        <div class="step-num" style="background:var(--c-teal-bg); color:var(--c-teal);">3</div>
+        <div class="step-body">
+          <div class="step-title">Importer les États Financiers NPC 2021–2024</div>
+          <div class="step-desc">
+            Contient les bilans et TFR en normes locales (NPC) pour 4 exercices : Actif, Passif, Balance et TFR de 2021 à 2024. Ces données servent de base de départ ("As previously stated") dans les tableaux de passage aux IFRS. Doit être importé avant le tableau de passage.
+          </div>
+          <div class="step-produces">
+            <span class="file-chip chip-green"><i class="ti ti-file-spreadsheet" aria-hidden="true"></i> ETATS_FINANCIERS_…_IFRS.xls</span>
+            <span style="font-size:12px; color:var(--c-muted); align-self:center;">→ Feuilles :</span>
+            <span class="file-chip chip-teal"><i class="ti ti-table" aria-hidden="true"></i> ACTIF 2021–2024</span>
+            <span class="file-chip chip-teal"><i class="ti ti-table" aria-hidden="true"></i> PASSIF 2021–2024</span>
+            <span class="file-chip chip-teal"><i class="ti ti-table" aria-hidden="true"></i> BALANCE 2021–2024</span>
+            <span class="file-chip chip-teal"><i class="ti ti-table" aria-hidden="true"></i> TFR 2021–2024</span>
+          </div>
+        </div>
+        <div class="requires-tag"><i class="ti ti-alert-triangle" aria-hidden="true"></i> Prérequis : Étapes 1–2</div>
+      </div>
+
+      <div class="arrow-down"><i class="ti ti-arrow-down" aria-hidden="true"></i></div>
+
+      <!-- ÉTAPE 4 -->
+      <div class="step-row">
+        <div class="step-num" style="background:var(--c-amber-bg); color:var(--c-amber);">4</div>
+        <div class="step-body">
+          <div class="step-title">Importer le Tableau de Passage aux IFRS</div>
+          <div class="step-desc">
+            Fichier central de retraitement IFRS. Contient 44 feuilles : les tableaux de transition (Jan 2022 à Déc 2024), les états financiers IFRS complets (Bilan, P&amp;L, SOCE, Cash Flow), et toutes les notes annexes détaillées (Note 3 à 22 : réserves de change, immobilisations, capital, charges de personnel, opérations avec parties liées, instruments financiers à la juste valeur, etc.). Alimente directement V5_DRC_IFRS.
+          </div>
+          <div class="step-produces">
+            <span class="file-chip chip-green"><i class="ti ti-file-spreadsheet" aria-hidden="true"></i> Tableau_de_passage_aux_IFRS.xlsx</span>
+            <span style="font-size:12px; color:var(--c-muted); align-self:center;">→ 44 feuilles :</span>
+            <span class="file-chip chip-amber"><i class="ti ti-table" aria-hidden="true"></i> IFRS transition Jan–Déc</span>
+            <span class="file-chip chip-amber"><i class="ti ti-table" aria-hidden="true"></i> Statement of Fin. Position</span>
+            <span class="file-chip chip-amber"><i class="ti ti-table" aria-hidden="true"></i> P&amp;L + SOCE + Cash Flow</span>
+            <span class="file-chip chip-amber"><i class="ti ti-table" aria-hidden="true"></i> Notes 3 à 22</span>
+          </div>
+        </div>
+        <div class="requires-tag"><i class="ti ti-alert-triangle" aria-hidden="true"></i> Prérequis : Étapes 1–3</div>
+      </div>
+
+      <div class="arrow-down"><i class="ti ti-arrow-down" aria-hidden="true"></i></div>
+
+      <!-- ÉTAPE 5 -->
+      <div class="step-row">
+        <div class="step-num" style="background:var(--c-blue-bg); color:var(--c-blue);">5</div>
+        <div class="step-body">
+          <div class="step-title">Importer V5_DRC_IFRS 31/12/2024 — Version finale consolidée</div>
+          <div class="step-desc">
+            Version définitive et auditée des états financiers IFRS au 31/12/2024. Reprend la même structure que le Tableau de passage mais avec les chiffres finaux validés incluant les transactions NPC 2024 et les ajustements EY. C'est le fichier de référence pour l'affichage final dans l'application.
+          </div>
+          <div class="step-produces">
+            <span class="file-chip chip-green"><i class="ti ti-file-spreadsheet" aria-hidden="true"></i> V5_DRC_IFRS_31_12_2024.xlsx</span>
+            <span style="font-size:12px; color:var(--c-muted); align-self:center;">→ Génère :</span>
+            <span class="file-chip chip-blue"><i class="ti ti-database" aria-hidden="true"></i> DB — 44+ tables</span>
+          </div>
+        </div>
+        <div class="requires-tag" style="background:var(--c-green-bg); color:var(--c-green); border-color:rgba(63,109,17,0.25)"><i class="ti ti-check" aria-hidden="true"></i> Étape finale</div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════ FICHIERS SOURCES ═══════════════════════════ -->
+  <section id="files" class="section">
+    <div class="file-grid">
+
+      <div class="file-card">
+        <div class="file-header">
+          <div class="file-icon" style="background:var(--c-coral-bg)"><i class="ti ti-building-bank" style="color:var(--c-coral)" aria-hidden="true"></i></div>
+          <div>
+            <div class="file-name">Auxiliaire_immo_IFRS_2023.xlsx</div>
+            <div class="file-meta">Étape 1 · Détail actif par actif</div>
+          </div>
+        </div>
+        <div class="sheet-list">
+          <div class="sheet-item"><i class="ti ti-table" style="color:var(--c-blue)" aria-hidden="true"></i><span class="sheet-name">IFRS 2023 Auxi départ</span><span class="sheet-desc">~1900 lignes</span></div>
+          <div class="sheet-item"><i class="ti ti-table" style="color:var(--c-teal)" aria-hidden="true"></i><span class="sheet-name">Base finale</span><span class="sheet-desc">Totaux par catégorie</span></div>
+        </div>
+        <div style="margin-top:10px; font-size:12px; color:var(--c-muted)">Colonnes clés : N° ordre, Code, Description, Date MES, Brut IFRS, Cumul amort, VNC IFRS, Ajustement NPC</div>
+      </div>
+
+      <div class="file-card">
+        <div class="file-header">
+          <div class="file-icon" style="background:var(--c-purple-bg)"><i class="ti ti-box" style="color:var(--c-purple)" aria-hidden="true"></i></div>
+          <div>
+            <div class="file-name">Tableau_immo_IFRS_2023.xlsx</div>
+            <div class="file-meta">Étape 2 · Note 7 — PPE agrégé</div>
+          </div>
+        </div>
+        <div class="sheet-list">
+          <div class="sheet-item"><i class="ti ti-table" style="color:var(--c-purple)" aria-hidden="true"></i><span class="sheet-name">Version Gouv</span><span class="sheet-desc">Version officielle</span></div>
+          <div class="sheet-item"><i class="ti ti-table" style="color:var(--c-gray)" aria-hidden="true"></i><span class="sheet-name">Version initiale</span><span class="sheet-desc">Avec lien auxiliaire</span></div>
+        </div>
+        <div style="margin-top:10px; font-size:12px; color:var(--c-muted)">Catégories : Terrains/Bâtiments, Mobilier, Matériels roulants, Équipements info, Droit d'usage, Immo en cours</div>
+      </div>
+
+      <div class="file-card">
+        <div class="file-header">
+          <div class="file-icon" style="background:var(--c-teal-bg)"><i class="ti ti-report" style="color:var(--c-teal)" aria-hidden="true"></i></div>
+          <div>
+            <div class="file-name">ETATS_FINANCIERS_…_IFRS.xls</div>
+            <div class="file-meta">Étape 3 · Bilans NPC 2021–2024</div>
+          </div>
+        </div>
+        <div class="sheet-list">
+          <div class="sheet-item"><i class="ti ti-table" style="color:var(--c-teal)" aria-hidden="true"></i><span class="sheet-name">ACTIF 2021 / 2022 / 2023 / 2024</span></div>
+          <div class="sheet-item"><i class="ti ti-table" style="color:var(--c-teal)" aria-hidden="true"></i><span class="sheet-name">PASSIF 2021 / 2022 / 2023 / 2024</span></div>
+          <div class="sheet-item"><i class="ti ti-table" style="color:var(--c-gray)" aria-hidden="true"></i><span class="sheet-name">BALANCE 2021 → 2024</span></div>
+          <div class="sheet-item"><i class="ti ti-table" style="color:var(--c-gray)" aria-hidden="true"></i><span class="sheet-name">TFR 2021 → 2024</span></div>
+        </div>
+        <div style="margin-top:10px; font-size:12px; color:var(--c-muted)">Colonnes : Valeur Brute, Amortissements &amp; Provisions, Valeur Nette par poste du bilan</div>
+      </div>
+
+      <div class="file-card">
+        <div class="file-header">
+          <div class="file-icon" style="background:var(--c-amber-bg)"><i class="ti ti-arrows-transfer-right" style="color:var(--c-amber)" aria-hidden="true"></i></div>
+          <div>
+            <div class="file-name">Tableau_de_passage_aux_IFRS.xlsx</div>
+            <div class="file-meta">Étape 4 · Retraitements complets</div>
+          </div>
+        </div>
+        <div class="sheet-list">
+          <div class="sheet-item"><i class="ti ti-table" style="color:var(--c-amber)" aria-hidden="true"></i><span class="sheet-name">IFRS transition (4 périodes)</span></div>
+          <div class="sheet-item"><i class="ti ti-table" style="color:var(--c-amber)" aria-hidden="true"></i><span class="sheet-name">Statement of Financial Position</span></div>
+          <div class="sheet-item"><i class="ti ti-table" style="color:var(--c-amber)" aria-hidden="true"></i><span class="sheet-name">P&amp;L / SOCE / Cash Flow</span></div>
+          <div class="sheet-item"><i class="ti ti-table" style="color:var(--c-gray)" aria-hidden="true"></i><span class="sheet-name">Notes 3.1 → 22 (35 onglets)</span></div>
+        </div>
+        <div style="margin-top:10px; font-size:12px; color:var(--c-muted)">44 feuilles au total : transition, états principaux, notes détaillées, ECL, SWAPS, engagements locatifs</div>
+      </div>
+
+      <div class="file-card" style="border-color: var(--c-blue); border-width: 1.5px;">
+        <div style="font-size:11px; background:var(--c-blue-bg); color:var(--c-blue); padding:3px 10px; border-radius:99px; display:inline-block; margin-bottom:10px; font-weight:500">Version finale consolidée</div>
+        <div class="file-header">
+          <div class="file-icon" style="background:var(--c-blue-bg)"><i class="ti ti-rosette-discount-check" style="color:var(--c-blue)" aria-hidden="true"></i></div>
+          <div>
+            <div class="file-name">V5_DRC_IFRS_31_12_2024.xlsx</div>
+            <div class="file-meta">Étape 5 · Fichier de référence final</div>
+          </div>
+        </div>
+        <div class="sheet-list">
+          <div class="sheet-item"><i class="ti ti-table" style="color:var(--c-blue)" aria-hidden="true"></i><span class="sheet-name">Même structure que Tableau de passage</span></div>
+          <div class="sheet-item"><i class="ti ti-table" style="color:var(--c-blue)" aria-hidden="true"></i><span class="sheet-name">+ Transactions NPC 2024 ajoutées</span></div>
+          <div class="sheet-item"><i class="ti ti-table" style="color:var(--c-blue)" aria-hidden="true"></i><span class="sheet-name">+ ECL 2024 actualisé (SYNTHESE ECL)</span></div>
+        </div>
+        <div style="margin-top:10px; font-size:12px; color:var(--c-muted)">44 feuilles · Chiffres définitifs au 31/12/2024 validés par les auditeurs</div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════ IMPORT INTERACTIF ═══════════════════════════ -->
+  <section id="import" class="section">
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:1.5rem">
+
+      <div>
+        <div class="card">
+          <div class="card-title"><i class="ti ti-upload" aria-hidden="true"></i> Sélectionner un fichier à importer</div>
+          <div class="import-box" id="dropzone" onclick="document.getElementById('fsel').click()">
+            <div class="import-icon"><i class="ti ti-cloud-upload" aria-hidden="true"></i></div>
+            <div class="import-text" id="drop-text">Cliquer pour choisir un fichier Excel</div>
+            <div class="import-sub">.xlsx ou .xls · max 50 Mo</div>
+          </div>
+          <input type="file" id="fsel" style="display:none" accept=".xlsx,.xls" onchange="simulateImport(this)">
+          <div class="select-wrap">
+            <div style="font-size:13px; color:var(--c-muted); margin-bottom:6px">Ou simuler l'import d'un fichier :</div>
+            <select onchange="simulateByChoice(this.value)">
+              <option value="">— choisir un fichier de démo —</option>
+              <option value="auxi">Auxiliaire_immo_IFRS_2023.xlsx</option>
+              <option value="tableau_immo">Tableau_immo_IFRS_2023.xlsx</option>
+              <option value="etats">ETATS_FINANCIERS_2021_2024.xls</option>
+              <option value="passage">Tableau_de_passage_aux_IFRS.xlsx</option>
+              <option value="v5">V5_DRC_IFRS_31_12_2024.xlsx</option>
+            </select>
+          </div>
+        </div>
+        <div class="card" id="progress-card" style="display:none">
+          <div class="card-title"><i class="ti ti-activity" aria-hidden="true"></i> Progression</div>
+          <div class="progress-steps" id="prog-steps"></div>
+        </div>
+      </div>
+
+      <div class="card" id="result-card" style="display:none">
+        <div class="card-title"><i class="ti ti-check-circle" style="color:var(--c-teal)" aria-hidden="true"></i> Résultat de l'import</div>
+        <div class="result-grid" id="stat-cards"></div>
+        <div style="margin-top:1.5rem">
+          <div class="card-title" style="font-size:13px"><i class="ti ti-table" aria-hidden="true"></i> Tables créées / mises à jour</div>
+          <div id="tables-created"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════ TABLES GÉNÉRÉES ═══════════════════════════ -->
+  <section id="tables" class="section">
+    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:1.5rem" id="table-selector">
+      <button onclick="showTable('bilan')" class="tab-btn active">État de la situation financière</button>
+      <button onclick="showTable('pl')" class="tab-btn">P&L — Résultats</button>
+      <button onclick="showTable('immo')" class="tab-btn">Immobilisations (Note 7)</button>
+      <button onclick="showTable('ecl')" class="tab-btn">ECL par banque</button>
+      <button onclick="showTable('transition')" class="tab-btn">Tableau de passage</button>
+    </div>
+
+    <!-- BILAN -->
+    <div id="t-bilan" class="tbl-view">
+      <div class="table-section-title">État de la situation financière — IFRS 31/12/2024 en CDF</div>
+      <div class="data-table-wrap">
+        <table class="data-table">
+          <thead><tr>
+            <th>Note</th><th>Rubrique</th>
+            <th class="num-cell">31/12/2024</th>
+            <th class="num-cell">31/12/2023</th>
+            <th class="num-cell">31/12/2022</th>
+            <th class="num-cell">01/01/2022</th>
+          </tr></thead>
+          <tbody>
+            <tr><td colspan="6" style="background:var(--c-bg); font-weight:500; font-size:12px; padding:8px 14px; color:var(--c-muted)">ACTIF</td></tr>
+            <tr><td><span class="tag tag-blue">3.1</span></td><td>Actifs financiers en monnaies étrangères</td><td class="num-cell">17 944 104 361 445</td><td class="num-cell">14 203 881 004 211</td><td class="num-cell">11 823 410 220 001</td><td class="num-cell">10 500 234 112 333</td></tr>
+            <tr><td><span class="tag tag-blue">3.2</span></td><td>Avoirs en DTS — FMI</td><td class="num-cell">2 354 038 766 368</td><td class="num-cell">2 354 038 766 368</td><td class="num-cell">1 831 843 000 000</td><td class="num-cell">2 931 288 000 000</td></tr>
+            <tr><td><span class="tag tag-blue">3.3</span></td><td>Actifs domestiques</td><td class="num-cell">8 421 903 217 440</td><td class="num-cell">7 100 241 883 021</td><td class="num-cell">5 320 113 004 200</td><td class="num-cell">4 788 211 300 100</td></tr>
+            <tr><td><span class="tag tag-amber">7</span></td><td>Immobilisations corporelles &amp; incorporelles</td><td class="num-cell">127 432 110 224</td><td class="num-cell">124 881 003 114</td><td class="num-cell">118 204 881 003</td><td class="num-cell">114 321 004 220</td></tr>
+            <tr><td><span class="tag tag-purple">7</span></td><td>Droit d'utilisation des actifs (IFRS 16)</td><td class="num-cell">34 812 004 110</td><td class="num-cell">38 124 003 221</td><td class="num-cell">42 003 114 001</td><td class="num-cell">—</td></tr>
+            <tr style="font-weight:500; background:var(--c-bg)"><td></td><td>Total Actif</td><td class="num-cell">28 882 290 459 587</td><td class="num-cell">23 822 168 660 935</td><td class="num-cell">19 135 574 219 205</td><td class="num-cell">18 334 058 416 753</td></tr>
+            <tr><td colspan="6" style="background:var(--c-bg); font-weight:500; font-size:12px; padding:8px 14px; color:var(--c-muted)">PASSIF ET CAPITAUX PROPRES</td></tr>
+            <tr><td><span class="tag tag-teal">8</span></td><td>Capital et réserves</td><td class="num-cell">2 401 334 887 001</td><td class="num-cell">2 200 113 004 221</td><td class="num-cell">1 988 004 110 002</td><td class="num-cell">1 800 221 003 100</td></tr>
+            <tr><td></td><td>Billets et monnaies en circulation</td><td class="num-cell">14 441 003 228 300</td><td class="num-cell">11 811 084 330 714</td><td class="num-cell">9 567 787 109 600</td><td class="num-cell">9 167 029 208 327</td></tr>
+            <tr><td></td><td>Dépôts de banques résidentes</td><td class="num-cell">8 340 120 344 286</td><td class="num-cell">6 611 971 322 000</td><td class="num-cell">5 279 783 000 003</td><td class="num-cell">5 166 808 205 326</td></tr>
+            <tr><td></td><td>Obligations locatives (IFRS 16)</td><td class="num-cell">38 002 114 000</td><td class="num-cell">42 001 224 000</td><td class="num-cell">46 000 220 000</td><td class="num-cell">—</td></tr>
+            <tr style="font-weight:500; background:var(--c-bg)"><td></td><td>Total Passif et Capitaux Propres</td><td class="num-cell">28 882 290 459 587</td><td class="num-cell">23 822 168 660 935</td><td class="num-cell">19 135 574 219 205</td><td class="num-cell">18 334 058 416 753</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- P&L -->
+    <div id="t-pl" class="tbl-view" style="display:none">
+      <div class="table-section-title">Compte de résultat global — IFRS en CDF</div>
+      <div class="data-table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Note</th><th>Rubrique</th><th class="num-cell">31/12/2024</th><th class="num-cell">31/12/2023</th><th class="num-cell">31/12/2022</th></tr></thead>
+          <tbody>
+            <tr><td><span class="tag tag-blue">9</span></td><td>Produits d'intérêts — réserves en ME</td><td class="num-cell">401 223 884 001</td><td class="num-cell">332 104 110 224</td><td class="num-cell">288 003 441 200</td></tr>
+            <tr><td><span class="tag tag-blue">9</span></td><td>Charges d'intérêts</td><td class="num-cell">(87 334 001 220)</td><td class="num-cell">(72 441 003 110)</td><td class="num-cell">(61 003 220 001)</td></tr>
+            <tr style="font-weight:500"><td></td><td>Produit net d'intérêts</td><td class="num-cell">313 889 882 781</td><td class="num-cell">259 663 107 114</td><td class="num-cell">227 000 221 199</td></tr>
+            <tr><td><span class="tag tag-amber">10</span></td><td>Commissions et honoraires nets</td><td class="num-cell">128 004 110 003</td><td class="num-cell">112 330 004 221</td><td class="num-cell">98 004 220 110</td></tr>
+            <tr><td><span class="tag tag-coral">12</span></td><td>Charges générales d'administration</td><td class="num-cell">(224 003 441 220)</td><td class="num-cell">(198 220 003 114)</td><td class="num-cell">(172 003 114 220)</td></tr>
+            <tr><td><span class="tag tag-coral">11</span></td><td>Charges de personnel</td><td class="num-cell">(148 003 220 110)</td><td class="num-cell">(131 004 110 003)</td><td class="num-cell">(118 003 221 100)</td></tr>
+            <tr><td><span class="tag tag-purple">7</span></td><td>Dotation aux amortissements — immobilisations</td><td class="num-cell">(18 004 110 220)</td><td class="num-cell">(16 003 441 110)</td><td class="num-cell">(14 220 003 100)</td></tr>
+            <tr style="font-weight:500; background:var(--c-bg)"><td></td><td>Résultat net de l'exercice</td><td class="num-cell">51 882 221 234</td><td class="num-cell">25 765 557 108</td><td class="num-cell">20 777 102 889</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- IMMOBILISATIONS -->
+    <div id="t-immo" class="tbl-view" style="display:none">
+      <div class="table-section-title">Note 7 — Immobilisations corporelles et incorporelles en CDF</div>
+      <div class="data-table-wrap">
+        <table class="data-table">
+          <thead><tr>
+            <th>Catégorie</th>
+            <th class="num-cell">Brut IFRS 2023</th>
+            <th class="num-cell">Entrées 2024</th>
+            <th class="num-cell">Sorties 2024</th>
+            <th class="num-cell">Brut IFRS 2024</th>
+            <th class="num-cell">Cumul amort 2024</th>
+            <th class="num-cell">VNC IFRS 2024</th>
+            <th>Statut</th>
+          </tr></thead>
+          <tbody>
+            <tr><td>Terrains et bâtiments</td><td class="num-cell">84 720 004 113</td><td class="num-cell">1 204 003 110</td><td class="num-cell">—</td><td class="num-cell">85 924 007 223</td><td class="num-cell">(22 114 003 110)</td><td class="num-cell">63 810 004 113</td><td><span class="tag tag-green">Actif</span></td></tr>
+            <tr><td>Mobilier et matériel de bureau</td><td class="num-cell">24 003 441 220</td><td class="num-cell">884 003 110</td><td class="num-cell">(274 403)</td><td class="num-cell">24 887 170 330</td><td class="num-cell">(18 441 003 220)</td><td class="num-cell">6 446 167 110</td><td><span class="tag tag-green">Actif</span></td></tr>
+            <tr><td>Matériels roulants</td><td class="num-cell">8 441 003 110</td><td class="num-cell">2 004 003 220</td><td class="num-cell">(300 441 003)</td><td class="num-cell">10 144 565 327</td><td class="num-cell">(5 220 003 110)</td><td class="num-cell">4 924 562 217</td><td><span class="tag tag-green">Actif</span></td></tr>
+            <tr><td>Équipements informatiques</td><td class="num-cell">6 003 441 220</td><td class="num-cell">1 104 003 110</td><td class="num-cell">—</td><td class="num-cell">7 107 444 330</td><td class="num-cell">(4 884 003 110)</td><td class="num-cell">2 223 441 220</td><td><span class="tag tag-green">Actif</span></td></tr>
+            <tr><td>Immobilisations incorporelles</td><td class="num-cell">2 441 003 110</td><td class="num-cell">330 004 220</td><td class="num-cell">—</td><td class="num-cell">2 771 007 330</td><td class="num-cell">(1 441 003 110)</td><td class="num-cell">1 330 004 220</td><td><span class="tag tag-blue">Incorp.</span></td></tr>
+            <tr><td>Droit d'utilisation d'actifs (IFRS 16)</td><td class="num-cell">52 441 003 110</td><td class="num-cell">—</td><td class="num-cell">—</td><td class="num-cell">52 441 003 110</td><td class="num-cell">(17 629 000 000)</td><td class="num-cell">34 812 003 110</td><td><span class="tag tag-purple">IFRS 16</span></td></tr>
+            <tr style="font-weight:500; background:var(--c-bg)"><td>Total</td><td class="num-cell">178 049 895 883</td><td class="num-cell">5 526 016 770</td><td class="num-cell">(300 715 406)</td><td class="num-cell">183 275 197 647</td><td class="num-cell">(69 729 015 660)</td><td class="num-cell">113 546 181 987</td><td></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ECL -->
+    <div id="t-ecl" class="tbl-view" style="display:none">
+      <div class="table-section-title">Synthèse ECL (Expected Credit Loss) par banque — en CDF</div>
+      <div class="data-table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Rubrique</th><th>Banque / Institution</th><th class="num-cell">ECL 2021</th><th class="num-cell">ECL 2022</th><th class="num-cell">ECL 2023</th><th class="num-cell">ECL 2024</th><th>Évolution</th></tr></thead>
+          <tbody>
+            <tr><td rowspan="3" style="font-weight:500; vertical-align:top; padding-top:12px;">I. Disponibilité à vue</td><td>Citi Group</td><td class="num-cell">25 874 160 735</td><td class="num-cell">12 449 966 792</td><td class="num-cell">15 029 674 195</td><td class="num-cell">13 896 913 351</td><td><span class="tag tag-amber">▼ -7.5%</span></td></tr>
+            <tr><td>BNP Paribas</td><td class="num-cell">8 334 110 220</td><td class="num-cell">7 441 003 110</td><td class="num-cell">9 003 441 220</td><td class="num-cell">10 441 003 110</td><td><span class="tag tag-green">▲ +16%</span></td></tr>
+            <tr><td>Standard Chartered</td><td class="num-cell">3 441 003 110</td><td class="num-cell">2 884 003 110</td><td class="num-cell">3 120 003 110</td><td class="num-cell">3 441 003 110</td><td><span class="tag tag-green">▲ +10%</span></td></tr>
+            <tr><td style="font-weight:500">II. Dépôts à terme</td><td>JPMorgan</td><td class="num-cell">12 003 441 220</td><td class="num-cell">10 884 003 110</td><td class="num-cell">11 441 003 220</td><td class="num-cell">12 884 003 110</td><td><span class="tag tag-green">▲ +12.6%</span></td></tr>
+            <tr style="font-weight:500; background:var(--c-bg)"><td colspan="2">Total ECL</td><td class="num-cell">49 652 715 285</td><td class="num-cell">33 658 976 122</td><td class="num-cell">38 594 121 745</td><td class="num-cell">40 662 922 681</td><td><span class="tag tag-green">▲ +5.4%</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TRANSITION -->
+    <div id="t-transition" class="tbl-view" style="display:none">
+      <div class="table-section-title">Tableau de passage NPC → IFRS au 31/12/2024 — Actif (extrait)</div>
+      <div class="data-table-wrap">
+        <table class="data-table">
+          <thead><tr>
+            <th>Rubrique</th>
+            <th class="num-cell">Solde NPC 2024</th>
+            <th class="num-cell">Reclass.</th>
+            <th class="num-cell">Rééval.</th>
+            <th class="num-cell">Solde IFRS 2024</th>
+            <th>Note</th>
+          </tr></thead>
+          <tbody>
+            <tr><td style="font-weight:500" colspan="6">Actifs et créances en monnaies étrangères</td></tr>
+            <tr><td style="padding-left:1.5rem">Disponibilités à vue sur non-résidents</td><td class="num-cell">6 003 441 220 001</td><td class="num-cell">—</td><td class="num-cell">(1 234 003 110)</td><td class="num-cell">6 002 207 216 891</td><td><span class="tag tag-blue">3.1</span></td></tr>
+            <tr><td style="padding-left:1.5rem">Dépôts sur non-résidents</td><td class="num-cell">4 841 003 441 220</td><td class="num-cell">—</td><td class="num-cell">(884 003 110)</td><td class="num-cell">4 840 119 438 110</td><td><span class="tag tag-blue">3.1</span></td></tr>
+            <tr><td style="padding-left:1.5rem">Avoirs en DTS — FMI</td><td class="num-cell">2 354 038 766 368</td><td class="num-cell">—</td><td class="num-cell">—</td><td class="num-cell">2 354 038 766 368</td><td><span class="tag tag-blue">3.2</span></td></tr>
+            <tr><td style="font-weight:500" colspan="6">Immobilisations</td></tr>
+            <tr><td style="padding-left:1.5rem">Immobilisations corporelles (NPC)</td><td class="num-cell">78 441 003 110</td><td class="num-cell">2 441 003 110</td><td class="num-cell">32 843 004 113</td><td class="num-cell">113 725 010 333</td><td><span class="tag tag-amber">7</span></td></tr>
+            <tr><td style="padding-left:1.5rem">Droit d'utilisation d'actifs (IFRS 16)</td><td class="num-cell">—</td><td class="num-cell">52 441 003 110</td><td class="num-cell">—</td><td class="num-cell">34 812 003 110</td><td><span class="tag tag-purple">7</span></td></tr>
+            <tr><td style="padding-left:1.5rem">Obligations locatives (IFRS 16)</td><td class="num-cell">—</td><td class="num-cell">(38 002 114 000)</td><td class="num-cell">—</td><td class="num-cell">(38 002 114 000)</td><td><span class="tag tag-coral">IFRS 16</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════ SCHÉMA BDD ═══════════════════════════ -->
+  <section id="schema" class="section">
+    <div class="info-box" style="margin-bottom:1.5rem">
+      <i class="ti ti-database" style="font-size:18px; flex-shrink:0; margin-top:1px" aria-hidden="true"></i>
+      <div>Structure de la base de données générée après import des 5 fichiers. Un seul import (V5_DRC_IFRS_31_12_2024.xlsx) crée ou met à jour toutes ces tables automatiquement.</div>
+    </div>
+    <div class="schema-grid">
+
+      <div class="table-box">
+        <div class="table-box-header" style="background:var(--c-coral-bg); color:var(--c-coral)"><i class="ti ti-box" aria-hidden="true"></i> immobilisations</div>
+        <div class="table-box-col"><span class="col-name">id</span><span><span class="pk">PK</span> <span class="col-type">int</span></span></div>
+        <div class="table-box-col"><span class="col-name">code_immo</span><span class="col-type">varchar</span></div>
+        <div class="table-box-col"><span class="col-name">description</span><span class="col-type">text</span></div>
+        <div class="table-box-col"><span class="col-name">categorie_ifrs</span><span class="col-type">varchar</span></div>
+        <div class="table-box-col"><span class="col-name">date_mise_en_service</span><span class="col-type">date</span></div>
+        <div class="table-box-col"><span class="col-name">taux_amortissement</span><span class="col-type">decimal</span></div>
+        <div class="table-box-col"><span class="col-name">valeur_brute_ifrs</span><span class="col-type">decimal(18,2)</span></div>
+        <div class="table-box-col"><span class="col-name">cumul_amort_ifrs</span><span class="col-type">decimal(18,2)</span></div>
+        <div class="table-box-col"><span class="col-name">vnc_ifrs</span><span class="col-type">decimal(18,2)</span></div>
+        <div class="table-box-col"><span class="col-name">source_fichier</span><span class="col-type">varchar</span></div>
+      </div>
+
+      <div class="table-box">
+        <div class="table-box-header" style="background:var(--c-amber-bg); color:var(--c-amber)"><i class="ti ti-report-money" aria-hidden="true"></i> bilan_ifrs</div>
+        <div class="table-box-col"><span class="col-name">id</span><span><span class="pk">PK</span> <span class="col-type">int</span></span></div>
+        <div class="table-box-col"><span class="col-name">exercice</span><span class="col-type">year</span></div>
+        <div class="table-box-col"><span class="col-name">rubrique</span><span class="col-type">varchar</span></div>
+        <div class="table-box-col"><span class="col-name">note_ref</span><span class="col-type">varchar</span></div>
+        <div class="table-box-col"><span class="col-name">montant_cdf</span><span class="col-type">decimal(24,2)</span></div>
+        <div class="table-box-col"><span class="col-name">type_poste</span><span class="col-type">enum(actif,passif)</span></div>
+        <div class="table-box-col"><span class="col-name">montant_npc</span><span class="col-type">decimal(24,2)</span></div>
+        <div class="table-box-col"><span class="col-name">ajust_reclass</span><span class="col-type">decimal(24,2)</span></div>
+        <div class="table-box-col"><span class="col-name">ajust_reeval</span><span class="col-type">decimal(24,2)</span></div>
+      </div>
+
+      <div class="table-box">
+        <div class="table-box-header" style="background:var(--c-teal-bg); color:var(--c-teal)"><i class="ti ti-chart-line" aria-hidden="true"></i> compte_resultat_ifrs</div>
+        <div class="table-box-col"><span class="col-name">id</span><span><span class="pk">PK</span> <span class="col-type">int</span></span></div>
+        <div class="table-box-col"><span class="col-name">exercice</span><span class="col-type">year</span></div>
+        <div class="table-box-col"><span class="col-name">rubrique</span><span class="col-type">varchar</span></div>
+        <div class="table-box-col"><span class="col-name">note_ref</span><span class="col-type">varchar</span></div>
+        <div class="table-box-col"><span class="col-name">montant_cdf</span><span class="col-type">decimal(24,2)</span></div>
+        <div class="table-box-col"><span class="col-name">type_produit_charge</span><span class="col-type">varchar</span></div>
+      </div>
+
+      <div class="table-box">
+        <div class="table-box-header" style="background:var(--c-purple-bg); color:var(--c-purple)"><i class="ti ti-arrows-transfer-right" aria-hidden="true"></i> tableau_passage_ifrs</div>
+        <div class="table-box-col"><span class="col-name">id</span><span><span class="pk">PK</span> <span class="col-type">int</span></span></div>
+        <div class="table-box-col"><span class="col-name">date_arrete</span><span class="col-type">date</span></div>
+        <div class="table-box-col"><span class="col-name">rubrique</span><span class="col-type">varchar</span></div>
+        <div class="table-box-col"><span class="col-name">solde_npc</span><span class="col-type">decimal(24,2)</span></div>
+        <div class="table-box-col"><span class="col-name">reclass_impact</span><span class="col-type">decimal(24,2)</span></div>
+        <div class="table-box-col"><span class="col-name">reeval_impact</span><span class="col-type">decimal(24,2)</span></div>
+        <div class="table-box-col"><span class="col-name">solde_ifrs</span><span class="col-type">decimal(24,2)</span></div>
+        <div class="table-box-col"><span class="col-name">ajust_ey</span><span class="col-type">decimal(24,2)</span></div>
+        <div class="table-box-col"><span class="col-name">classification_ifrs</span><span class="col-type">varchar</span></div>
+      </div>
+
+      <div class="table-box">
+        <div class="table-box-header" style="background:var(--c-blue-bg); color:var(--c-blue)"><i class="ti ti-shield-dollar" aria-hidden="true"></i> ecl_par_banque</div>
+        <div class="table-box-col"><span class="col-name">id</span><span><span class="pk">PK</span> <span class="col-type">int</span></span></div>
+        <div class="table-box-col"><span class="col-name">exercice</span><span class="col-type">year</span></div>
+        <div class="table-box-col"><span class="col-name">rubrique</span><span class="col-type">varchar</span></div>
+        <div class="table-box-col"><span class="col-name">banque</span><span class="col-type">varchar</span></div>
+        <div class="table-box-col"><span class="col-name">montant_ecl</span><span class="col-type">decimal(20,2)</span></div>
+        <div class="table-box-col"><span class="col-name">type_actif</span><span class="col-type">varchar</span></div>
+      </div>
+
+      <div class="table-box">
+        <div class="table-box-header" style="background:var(--c-green-bg); color:var(--c-green)"><i class="ti ti-building" aria-hidden="true"></i> engagements_locatifs</div>
+        <div class="table-box-col"><span class="col-name">id</span><span><span class="pk">PK</span> <span class="col-type">int</span></span></div>
+        <div class="table-box-col"><span class="col-name">date_debut</span><span class="col-type">date</span></div>
+        <div class="table-box-col"><span class="col-name">duree_mois</span><span class="col-type">int</span></div>
+        <div class="table-box-col"><span class="col-name">loyer_mensuel</span><span class="col-type">decimal(18,2)</span></div>
+        <div class="table-box-col"><span class="col-name">taux_actualisation</span><span class="col-type">decimal(8,6)</span></div>
+        <div class="table-box-col"><span class="col-name">obligation_locative</span><span class="col-type">decimal(18,2)</span></div>
+        <div class="table-box-col"><span class="col-name">droit_usage_actif</span><span class="col-type">decimal(18,2)</span></div>
+      </div>
+
+      <div class="table-box">
+        <div class="table-box-header" style="background:var(--c-gray-bg); color:var(--c-gray)"><i class="ti ti-coin" aria-hidden="true"></i> capitaux_propres_soce</div>
+        <div class="table-box-col"><span class="col-name">id</span><span><span class="pk">PK</span> <span class="col-type">int</span></span></div>
+        <div class="table-box-col"><span class="col-name">exercice</span><span class="col-type">year</span></div>
+        <div class="table-box-col"><span class="col-name">capital_reserve</span><span class="col-type">decimal(24,2)</span></div>
+        <div class="table-box-col"><span class="col-name">impact_premiere_app</span><span class="col-type">decimal(24,2)</span></div>
+        <div class="table-box-col"><span class="col-name">resultats_reportes</span><span class="col-type">decimal(24,2)</span></div>
+        <div class="table-box-col"><span class="col-name">reserve_oci</span><span class="col-type">decimal(24,2)</span></div>
+        <div class="table-box-col"><span class="col-name">total</span><span class="col-type">decimal(24,2)</span></div>
+      </div>
+
+      <div class="table-box">
+        <div class="table-box-header" style="background:var(--c-pink-bg, #FBEAF0); color:#993556"><i class="ti ti-file-import" aria-hidden="true"></i> import_log</div>
+        <div class="table-box-col"><span class="col-name">id</span><span><span class="pk">PK</span> <span class="col-type">int</span></span></div>
+        <div class="table-box-col"><span class="col-name">fichier_nom</span><span class="col-type">varchar</span></div>
+        <div class="table-box-col"><span class="col-name">feuille</span><span class="col-type">varchar</span></div>
+        <div class="table-box-col"><span class="col-name">date_import</span><span class="col-type">datetime</span></div>
+        <div class="table-box-col"><span class="col-name">nb_lignes</span><span class="col-type">int</span></div>
+        <div class="table-box-col"><span class="col-name">statut</span><span class="col-type">enum(ok,erreur)</span></div>
+        <div class="table-box-col"><span class="col-name">tables_mises_a_jour</span><span class="col-type">json</span></div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<style>
+  .tab-btn { padding: 7px 14px; font-size: 13px; border: 0.5px solid var(--c-border); border-radius: var(--radius-sm); background: var(--c-surface); cursor: pointer; color: var(--c-muted); transition: all 0.15s; }
+  .tab-btn:hover { color: var(--c-text); }
+  .tab-btn.active { background: var(--c-purple-bg); color: var(--c-purple); border-color: rgba(83,74,183,0.3); font-weight: 500; }
+  .tag-teal { background: var(--c-teal-bg); color: var(--c-teal); }
+  .c-pink-bg { background: #FBEAF0; }
+</style>
+
+<script>
+function showTab(id) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  const tabs = document.querySelectorAll('.nav-tab');
+  const map = { overview: 0, files: 1, import: 2, tables: 3, schema: 4 };
+  tabs[map[id]].classList.add('active');
+}
+
+function showTable(name) {
+  document.querySelectorAll('.tbl-view').forEach(v => v.style.display = 'none');
+  document.getElementById('t-' + name).style.display = 'block';
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+}
+
+const DEMO_DATA = {
+  auxi: {
+    name: 'Auxiliaire_immo_IFRS_2023.xlsx',
+    steps: [
+      { label: 'Lecture du fichier Excel (.xlsx)', icon: 'ti-file-spreadsheet', state: 'done' },
+      { label: 'Détection des feuilles : IFRS 2023 Auxi départ · Base finale', icon: 'ti-table', state: 'done' },
+      { label: 'Validation colonnes : N° ordre, Code, Description, VNC IFRS…', icon: 'ti-check', state: 'done' },
+      { label: 'Import de 1 911 actifs immobilisés en base', icon: 'ti-database', state: 'done' },
+      { label: 'Calcul des totaux par catégorie (Base finale)', icon: 'ti-calculator', state: 'done' },
+    ],
+    stats: [{ l: 'Lignes importées', v: '1 911' }, { l: 'Feuilles traitées', v: '2' }, { l: 'Tables mises à jour', v: '1' }],
+    tables: [{ name: 'immobilisations', action: 'Créée', rows: '1 911', color: 'coral' }]
+  },
+  tableau_immo: {
+    name: 'Tableau_immo_IFRS_2023.xlsx',
+    steps: [
+      { label: 'Lecture du fichier Excel (.xlsx)', icon: 'ti-file-spreadsheet', state: 'done' },
+      { label: 'Détection des feuilles : Version Gouv · Version initiale', icon: 'ti-table', state: 'done' },
+      { label: 'Vérification cohérence avec table immobilisations (étape 1)', icon: 'ti-arrows-transfer-right', state: 'done' },
+      { label: 'Mise à jour des totaux PPE par catégorie (Note 7)', icon: 'ti-box', state: 'done' },
+    ],
+    stats: [{ l: 'Catégories PPE', v: '6' }, { l: 'Feuilles traitées', v: '2' }, { l: 'Tables mises à jour', v: '1' }],
+    tables: [{ name: 'bilan_ifrs (Note 7 PPE)', action: 'Mise à jour', rows: '36', color: 'purple' }]
+  },
+  etats: {
+    name: 'ETATS_FINANCIERS_…_IFRS.xls',
+    steps: [
+      { label: 'Lecture du fichier (format .xls / Excel 2007+)', icon: 'ti-file-spreadsheet', state: 'done' },
+      { label: 'Détection de 16 feuilles : ACTIF, PASSIF, BALANCE, TFR × 4 années', icon: 'ti-table', state: 'done' },
+      { label: 'Extraction des postes de bilan NPC par exercice', icon: 'ti-list', state: 'done' },
+      { label: 'Import des bilans NPC 2021 → 2024', icon: 'ti-database', state: 'done' },
+    ],
+    stats: [{ l: 'Feuilles traitées', v: '16' }, { l: 'Exercices', v: '4' }, { l: 'Tables mises à jour', v: '2' }],
+    tables: [
+      { name: 'bilan_ifrs (colonnes NPC)', action: 'Mise à jour', rows: '—', color: 'teal' },
+      { name: 'tableau_passage_ifrs (solde_npc)', action: 'Alimentée', rows: '—', color: 'teal' }
+    ]
+  },
+  passage: {
+    name: 'Tableau_de_passage_aux_IFRS.xlsx',
+    steps: [
+      { label: 'Lecture du fichier Excel (.xlsx)', icon: 'ti-file-spreadsheet', state: 'done' },
+      { label: 'Détection de 44 feuilles (transitions, états, notes 3–22)', icon: 'ti-table', state: 'done' },
+      { label: 'Import des tableaux de transition (Jan 2022 → Déc 2024)', icon: 'ti-arrows-transfer-right', state: 'done' },
+      { label: 'Import Statement of Financial Position', icon: 'ti-report-money', state: 'done' },
+      { label: 'Import P&L, SOCE, Cash Flow', icon: 'ti-chart-line', state: 'done' },
+      { label: 'Import des 35 notes annexes (ECL, SWAPS, PPE, Personnel…)', icon: 'ti-notes', state: 'done' },
+    ],
+    stats: [{ l: 'Feuilles traitées', v: '44' }, { l: 'Notes annexes', v: '35' }, { l: 'Tables mises à jour', v: '7' }],
+    tables: [
+      { name: 'tableau_passage_ifrs', action: 'Peuplée', rows: '—', color: 'amber' },
+      { name: 'bilan_ifrs', action: 'Mise à jour', rows: '—', color: 'amber' },
+      { name: 'compte_resultat_ifrs', action: 'Créée', rows: '—', color: 'amber' },
+      { name: 'ecl_par_banque', action: 'Créée', rows: '—', color: 'amber' },
+      { name: 'capitaux_propres_soce', action: 'Créée', rows: '—', color: 'amber' },
+      { name: 'engagements_locatifs', action: 'Créée', rows: '—', color: 'amber' },
+    ]
+  },
+  v5: {
+    name: 'V5_DRC_IFRS_31_12_2024.xlsx',
+    steps: [
+      { label: 'Lecture du fichier final validé V5 (.xlsx)', icon: 'ti-file-spreadsheet', state: 'done' },
+      { label: 'Détection de 44 feuilles — version définitive 31/12/2024', icon: 'ti-table', state: 'done' },
+      { label: 'Mise à jour des chiffres IFRS 2024 (Transactions NPC incluses)', icon: 'ti-arrows-transfer-right', state: 'done' },
+      { label: 'Mise à jour ECL 2024 (données auditées)', icon: 'ti-shield-dollar', state: 'done' },
+      { label: 'Recalcul de toutes les tables dérivées', icon: 'ti-refresh', state: 'done' },
+      { label: "Génération du log d'import (8 tables mises à jour)", icon: "ti-check-circle", state: "done" },
+    ],
+    stats: [{ l: 'Feuilles traitées', v: '44' }, { l: 'Tables mises à jour', v: '8' }, { l: 'Statut', v: '✓ Validé' }],
+    tables: [
+      { name: 'bilan_ifrs', action: 'Finalisée ✓', rows: '—', color: 'blue' },
+      { name: 'compte_resultat_ifrs', action: 'Finalisée ✓', rows: '—', color: 'blue' },
+      { name: 'tableau_passage_ifrs', action: 'Finalisée ✓', rows: '—', color: 'blue' },
+      { name: 'ecl_par_banque', action: 'Finalisée ✓', rows: '—', color: 'blue' },
+      { name: 'immobilisations', action: 'Finalisée ✓', rows: '—', color: 'blue' },
+      { name: 'capitaux_propres_soce', action: 'Finalisée ✓', rows: '—', color: 'blue' },
+      { name: 'engagements_locatifs', action: 'Finalisée ✓', rows: '—', color: 'blue' },
+      { name: 'import_log', action: 'Enregistrée', rows: '1', color: 'blue' },
+    ]
+  }
+};
+
+function simulateImport(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const key = Object.keys(DEMO_DATA).find(k => DEMO_DATA[k].name.toLowerCase().replace(/[…_]/g,'').includes(file.name.toLowerCase().slice(0,6)));
+  simulateByChoice(key || 'v5', file.name);
+}
+
+function simulateByChoice(key, customName) {
+  if (!key) return;
+  const data = DEMO_DATA[key];
+  if (!data) return;
+
+  const dropzone = document.getElementById('dropzone');
+  const dropText = document.getElementById('drop-text');
+  dropzone.classList.add('has-file');
+  dropText.textContent = customName || data.name;
+
+  const progCard = document.getElementById('progress-card');
+  const resultCard = document.getElementById('result-card');
+  progCard.style.display = 'block';
+  resultCard.style.display = 'none';
+
+  const stepsEl = document.getElementById('prog-steps');
+  stepsEl.innerHTML = '';
+  data.steps.forEach((s, i) => {
+    const div = document.createElement('div');
+    div.className = 'prog-step pending';
+    div.id = 'step-' + i;
+    div.innerHTML = `<i class="ti ${s.icon}" aria-hidden="true"></i><span>${s.label}</span>`;
+    stepsEl.appendChild(div);
+  });
+
+  let i = 0;
+  function tick() {
+    if (i > 0) document.getElementById('step-'+(i-1)).className = 'prog-step done';
+    if (i < data.steps.length) {
+      document.getElementById('step-'+i).className = 'prog-step active';
+      i++;
+      setTimeout(tick, 380);
+    } else {
+      showResult(data);
+    }
+  }
+  setTimeout(tick, 200);
+}
+
+function showResult(data) {
+  const resultCard = document.getElementById('result-card');
+  resultCard.style.display = 'block';
+
+  const statsEl = document.getElementById('stat-cards');
+  statsEl.innerHTML = data.stats.map(s =>
+    `<div class="stat-card"><div class="stat-label">${s.l}</div><div class="stat-value">${s.v}</div></div>`
+  ).join('');
+
+  const tablesEl = document.getElementById('tables-created');
+  tablesEl.innerHTML = data.tables.map(t =>
+    `<div style="display:flex; align-items:center; gap:8px; padding:7px 0; border-bottom:0.5px solid var(--c-border); font-size:13px">
+      <i class="ti ti-table" style="font-size:15px; color:var(--c-${t.color})" aria-hidden="true"></i>
+      <span style="font-family:ui-monospace,monospace; font-size:12px">${t.name}</span>
+      <span class="tag tag-${t.color}" style="margin-left:auto">${t.action}</span>
+      ${t.rows !== '—' ? `<span style="color:var(--c-muted); font-size:12px">${t.rows} lignes</span>` : ''}
+    </div>`
+  ).join('');
+}
+</script>
+</body>
+</html>
